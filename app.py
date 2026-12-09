@@ -407,6 +407,45 @@ def attendance_worker_page(lang,ws):
     with db() as c:
         rows=c.execute('SELECT t.title,t.work_date FROM worker_tasks t WHERE t.work_date=? AND (t.worker_id=? OR EXISTS(SELECT 1 FROM worker_task_members m WHERE m.task_id=t.id AND m.worker_id=?))',(worker_today(),ws['worker_id'],ws['worker_id'])).fetchall()
     return page(lang,tr(lang,'سجل الحضور','Attendance'),attendance_panel(lang,ws,rows,True))
+CSS+='''
+.daily-attendance{width:100%;min-width:590px;border-collapse:separate;border-spacing:0;font-size:13px}.daily-attendance th,.daily-attendance td{padding:12px 9px;border-bottom:1px solid #e0e5dc;text-align:start;vertical-align:middle}.daily-attendance th{background:#193e30;color:#fff;white-space:nowrap}.daily-attendance tbody tr:nth-child(even){background:#f7f8f4}.daily-attendance th:first-child,.daily-attendance td:first-child{position:sticky;inset-inline-start:0;z-index:1;min-width:130px;max-width:170px;background:#fff}.daily-attendance th:first-child{background:#193e30;z-index:2}.daily-attendance tbody tr:nth-child(even) td:first-child{background:#f7f8f4}.daily-attendance .worker-name{font-weight:650;overflow-wrap:anywhere}.daily-status{display:inline-block;padding:5px 8px;border-radius:7px;font-size:12px;font-weight:700}.daily-present{background:#dcefe0;color:#205c35}.daily-complete{background:#e1ebf6;color:#244f7a}.daily-missing{background:#fbe4df;color:#98392e}.daily-neutral{background:#e9eee7;color:#526158}.daily-pending{background:#fff0c9;color:#765311}.attendance-details summary{cursor:pointer;font-weight:700;padding:8px 0}.daily-project{max-width:190px;overflow-wrap:anywhere}
+'''
+def daily_clock(value,day):
+    if value is None: return '—'
+    local=datetime.fromtimestamp(value.timestamp()+10800,timezone.utc)
+    return local.strftime('%H:%M') if local.date()==day else local.strftime('%d/%m %H:%M')
+def daily_attendance_rows(workers,rows,day,worker_id,project_id):
+    grouped={}
+    for r in rows: grouped.setdefault(r['worker_id'],[]).append(r)
+    result=[]
+    today=worker_today()
+    for w in workers:
+        if worker_id and w['id']!=worker_id: continue
+        entries=grouped.get(w['id'],[])
+        if not w['active'] and not entries: continue
+        if entries:
+            first=min(r['clock_in'] for r in entries)
+            still_open=any(r['clock_out'] is None for r in entries)
+            last=None if still_open else max(r['clock_out'] for r in entries)
+            projects=list(dict.fromkeys((project_code(r['project_id'])+' · ' if r['project_id'] else '')+r['project_name'] for r in entries))
+            state='present' if still_open else 'complete'
+            minutes=sum(attendance_minutes(r) for r in entries)
+        else:
+            first=None; last=None; minutes=0; projects=[]
+            state='neutral' if project_id or str(day)>today else 'pending' if str(day)==today else 'missing'
+        result.append({'name':w['display_name'],'first':first,'last':last,'state':state,'minutes':minutes,'projects':projects,'entries':entries})
+    return result
+def daily_attendance_table(lang,items,day,project_id):
+    t=lambda a,b:tr(lang,a,b)
+    labels={'present':t('حاضر','Clocked in'),'complete':t('تم الانصراف','Clocked out'),'missing':t('غياب غير مؤكد','Unconfirmed absence'),'pending':t('لم يسجل الحضور','Not clocked in'),'neutral':t('لا تسجيل للمشروع','No project entry') if project_id else t('لم يحن الموعد','Future date')}
+    if not items: return f'<p class="muted">{t("لا يوجد عمال في هذا العرض.","No workers in this view.")}</p>'
+    headings=[t('اسم العامل','Worker'),t('الدخول','In'),t('الخروج','Out'),t('الحالة / الغياب','Status / absence'),t('الساعات','Hours'),t('المشاريع','Projects')]
+    body='<div class="attendance-scroll"><table class="daily-attendance"><thead><tr>'+''.join(f'<th scope="col">{e(h)}</th>' for h in headings)+'</tr></thead><tbody>'
+    for r in items:
+        state=r['state']; duration=attendance_duration(r['minutes']) if any(x['clock_out'] is not None for x in r['entries']) else '—'
+        project_html='<br>'.join(e(x) for x in r['projects']) or '—'
+        body+=f'<tr><td class="worker-name"><bdi>{e(r["name"])}</bdi></td><td><span class="attendance-time">{daily_clock(r["first"],day)}</span></td><td><span class="attendance-time">{daily_clock(r["last"],day)}</span></td><td><span class="daily-status daily-{state}">{e(labels[state])}</span></td><td><span class="attendance-time">{duration}</span></td><td class="daily-project">{project_html}</td></tr>'
+    return body+'</tbody></table></div>'
 def attendance_admin_page(lang,qs):
     t=lambda a,b:tr(lang,a,b); today=worker_today()
     day=datetime.strptime(qs.get('date',[today])[0],'%Y-%m-%d').date()
@@ -428,17 +467,16 @@ def attendance_admin_page(lang,qs):
         opened=c.execute(open_sql+' ORDER BY a.clock_in',open_args).fetchall()
     opts='<option value="0">'+t('كل العمال','All workers')+'</option>'+''.join(f'<option value="{w["id"]}"{" selected" if w["id"]==worker_id else ""}>{e(w["display_name"])}</option>' for w in workers)
     body=f'<p><a href="/admin/workers?lang={lang}">← {t("إدارة العمال","Manage workers")}</a></p><h1>{t("سجل الحضور والانصراف","Attendance report")}</h1><section class="panel"><form method="get" action="/admin/workers/attendance">{hidden("lang",lang)}<label>{t("التاريخ","Date")}<input type="date" name="date" value="{day}" required></label><label>{t("العامل","Worker")}<select name="worker">{opts}</select></label>{project_select(lang,projects,project_id,all_option=True)}{btn(t("عرض السجل","Show report"))}</form></section>'
-    count=len({r['worker_id'] for r in rows}); completed=sum(attendance_minutes(r) for r in rows)
-    body+='<section class="panel"><div class="attendance-summary">'+''.join(f'<div><small>{e(label)}</small><strong>{e(value)}</strong></div>' for label,value in [(t('عدد العمال المسجلين','Workers recorded'),count),(t('تسجيلات المشاريع','Project entries'),len(rows)),(t('الساعات المسجلة','Recorded hours'),attendance_duration(completed))])+'</div>'
-    body+=f'<p class="muted">{t("الساعات المكتملة فقط، محسوبة من وقت الحضور إلى الانصراف. التسجيلات التي تمتد بعد منتصف الليل تظهر في تاريخ بدايتها.","Completed intervals only, calculated from clock-in to clock-out. Overnight entries appear on their start date.")}</p>'+attendance_table(lang,rows,True)+'</section>'
-    totals={}
-    for r in rows: totals[r['worker_id']]=(r['display_name'],totals.get(r['worker_id'],('',0))[1]+attendance_minutes(r))
-    if totals:
-        body+=f'<section class="panel"><h2>{t("مجموع الساعات لكل عامل","Hours per worker")}</h2>'+''.join(f'<div class="row"><b>{e(name)}</b><span class="attendance-time">{attendance_duration(minutes)}</span></div>' for name,minutes in totals.values())+'</section>'
-    if str(day)==today and not project_id:
-        absent=[w['display_name'] for w in workers if w['active'] and (not worker_id or w['id']==worker_id) and w['id'] not in {r['worker_id'] for r in rows} and w['id'] not in {r['worker_id'] for r in opened}]
-        body+=f'<section class="panel"><h2>{t("لم يسجلوا الحضور اليوم","No clock-in today")} ({len(absent)})</h2><p class="worker-note">{e(", ".join(absent) or "—")}</p></section>'
-    body+=f'<section class="panel"><h2>{t("تسجيلات مفتوحة حالياً","Currently clocked in")} ({len(opened)})</h2>'+attendance_table(lang,opened,True)+'</section>'
+    items=daily_attendance_rows(workers,rows,day,worker_id,project_id)
+    count=sum(bool(r['entries']) for r in items); completed=sum(r['minutes'] for r in items)
+    not_recorded=sum(r['state'] in ('pending','missing') for r in items)
+    stats=[(t('عدد العمال','Workers'),len(items)),(t('سجلوا الحضور','Recorded attendance'),count),(t('الساعات المكتملة','Completed hours'),attendance_duration(completed))]
+    if not project_id and str(day)<=today: stats.insert(2,(t('بدون تسجيل حضور','No attendance recorded'),not_recorded))
+    body+='<section class="panel attendance-panel"><div class="row"><h2>'+t('جدول الحضور اليومي','Daily attendance table')+f'</h2><span class="attendance-time">{day}</span></div><div class="attendance-summary">'+''.join(f'<div><small>{e(label)}</small><strong>{e(value)}</strong></div>' for label,value in stats)+'</div>'
+    body+=f'<p class="muted">{t("حرّك الجدول أفقياً لرؤية الساعات والمشاريع. التوقيت بتوقيت البحرين.","Scroll horizontally to see hours and projects. Bahrain local time.")}</p>'+daily_attendance_table(lang,items,day,project_id)
+    body+=f'<p class="muted">{t("عدم تسجيل الحضور لا يؤكد الغياب الفعلي أو ينفي الإجازة. يعرض الجدول العمال النشطين حالياً وأي عامل له تسجيل في التاريخ المختار. الدخول أول تسجيل والخروج آخر تسجيل مكتمل، ويظل الخروج فارغاً عند وجود تسجيل مفتوح. الساعات مجموع الفترات المكتملة فقط؛ العمل بعد منتصف الليل يحسب في تاريخ بداية التسجيل.","No attendance record does not establish actual absence or rule out leave. The roster includes currently active workers and anyone with an entry on the selected date. In is the first clock-in; out is the last clock-out, left blank while an entry is open. Hours sum completed intervals only; overnight entries belong to their starting date.")}</p></section>'
+    body+=f'<details class="panel attendance-details"><summary>{t("تفاصيل التسجيلات لكل مشروع","Individual project entries")} ({len(rows)})</summary>'+attendance_table(lang,rows,True)+'</details>'
+    if opened: body+=f'<details class="panel attendance-details"><summary>{t("جميع التسجيلات المفتوحة حالياً","All currently open entries")} ({len(opened)})</summary>'+attendance_table(lang,opened,True)+'</details>'
     return page(lang,t('الحضور والانصراف','Attendance'),body)
 def attendance_action(start,path,lang,f,wid):
     with db() as c:
