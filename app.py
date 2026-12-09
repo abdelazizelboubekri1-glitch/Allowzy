@@ -31,7 +31,7 @@ class Database:
 
 def connect():
     return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=12,
-        sslmode='verify-full', sslrootcert='system', prepare_threshold=None)
+        sslmode='verify-full', sslrootcert=os.getenv('DATABASE_CA_FILE','/usr/local/share/ca-certificates/supabase-prod-2021.crt'), prepare_threshold=None)
 
 @contextmanager
 def db():
