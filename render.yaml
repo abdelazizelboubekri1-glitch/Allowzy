@@ -2,19 +2,14 @@ services:
   - type: web
     name: allowzy-workshop
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /health
-    numInstances: 1
     envVars:
       - key: ADMIN_PASSWORD
         sync: false
-      - key: DATA_DIR
-        value: /var/data
+      - key: DATABASE_URL
+        sync: false
       - key: COOKIE_SECURE
         value: '1'
       - key: TRUST_PROXY
         value: '0'
-    disk:
-      name: allowzy-data
-      mountPath: /var/data
-      sizeGB: 1

@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, hashlib, hmac, time, re, base64, io, threading
+import os, secrets, hashlib, hmac, time, re, base64, io, threading
 from pathlib import Path
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -9,9 +9,11 @@ from email.parser import BytesParser
 from email.policy import default
 from contextlib import contextmanager
 from PIL import Image, ImageOps, UnidentifiedImageError
+import psycopg
+from psycopg.rows import dict_row
 
-DATA=Path(os.getenv('DATA_DIR','./data')); DATA.mkdir(parents=True,exist_ok=True)
-DB=DATA/'allouzi.sqlite3'
+DATABASE_URL=os.getenv('DATABASE_URL','')
+if not DATABASE_URL: raise RuntimeError('Set DATABASE_URL to the private PostgreSQL session-pooler connection string.')
 PASSWORD=os.getenv('ADMIN_PASSWORD','')
 if len(PASSWORD)<16: raise RuntimeError('Set ADMIN_PASSWORD to at least 16 characters before starting.')
 SALT=secrets.token_bytes(16)
@@ -21,19 +23,38 @@ Image.MAX_IMAGE_PIXELS=20_000_000
 STAGES=[('استلام الطلب','Order received'),('أخذ القياسات','Measurements'),('اعتماد التصميم','Design approved'),('تجهيز المواد','Materials preparation'),('التصنيع','Manufacturing'),('التشطيب','Finishing'),('التركيب','Installation'),('التسليم','Delivered')]
 FIELDS=[('title','اسم العمل','Project title'),('customer','اسم الزبون (داخلي)','Customer name (private)'),('phone','هاتف الزبون (داخلي)','Customer phone (private)'),('wood','نوع الخشب','Wood type'),('dimensions','القياسات','Measurements'),('finish','اللون والتشطيب','Color and finish'),('due','موعد التسليم','Expected delivery'),('worker','العامل أو الفريق (داخلي)','Worker or team (private)'),('description','تفاصيل العمل للزبون','Customer-visible description'),('internal','ملاحظات داخلية','Private notes')]
 CSS='''*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#1c372d;font:16px system-ui,Tahoma,Arial,sans-serif}header{background:#193e30;color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:white} .brand{display:flex;align-items:center;gap:12px}.logo{border:1px solid #d3b17d;border-radius:12px;padding:8px 13px;font-size:26px;color:#eac88c}.brand b{font-size:24px}.official-logo{display:block;width:min(320px,82vw);height:auto;border-radius:9px}.brand small{display:block;letter-spacing:2px;color:#c7d8cd}main{max-width:1050px;margin:auto;padding:28px 16px 60px}.narrow{max-width:650px;margin:auto}.panel{background:white;border:1px solid #e0e5dc;border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 16px #193e3007}h1{font-size:clamp(25px,5vw,34px);margin:0 0 10px}h2{font-size:22px;margin:0 0 15px}p{line-height:1.6}.muted{color:#617168;font-size:14px}a{color:#245b43}label{display:block;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #c6d1c7;border-radius:9px;font:inherit;background:#fff;color:#1c372d}textarea{min-height:95px}button,.btn{display:inline-block;background:#285843;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.secondary{background:#e7eee8;color:#24543d}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.wide{width:100%;margin-top:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#e8eee7;border-radius:10px;padding:14px}.stat strong{font-size:28px;display:block}.err{background:#fce9e4;color:#942f23;padding:12px;border-radius:9px}.ok{background:#e5f1e7;padding:12px;border-radius:9px}.stage{padding:11px 0;border-bottom:1px solid #e5e9e3;display:flex;gap:10px;align-items:center}.done{color:#28704d}.current{font-weight:bold;color:#a66a16}.progress{height:10px;background:#e4ebe4;border-radius:10px;overflow:hidden}.progress span{display:block;height:100%;background:#36825a}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px}.details div{background:#f7f8f5;padding:12px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.photos img{width:100%;height:180px;object-fit:contain;background:#edf1ed;border-radius:10px}.code{font-family:monospace;direction:ltr;overflow-wrap:anywhere;user-select:all;font-size:18px}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px;border-bottom:1px solid #e0e5dc}.scroll{overflow:auto}footer{text-align:center;color:#65756a;font-size:13px;padding:15px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c69a60;outline-offset:2px}@media(max-width:600px){.grid,.details{grid-template-columns:1fr}.panel{padding:16px}.stats{grid-template-columns:1fr 1fr}.stat strong{font-size:22px}}'''
+class Database:
+    def __init__(self, conn):
+        self.conn=conn
+    def execute(self, sql, args=()):
+        return self.conn.execute(sql.replace('?', '%s'), args)
+
+def connect():
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=12,
+        sslmode='verify-full', sslrootcert='system', prepare_threshold=None)
+
 @contextmanager
 def db():
-    conn=sqlite3.connect(DB,timeout=15); conn.row_factory=sqlite3.Row
-    try:
-        conn.execute('PRAGMA foreign_keys=ON'); yield conn; conn.commit()
-    except: conn.rollback(); raise
-    finally: conn.close()
-with db() as c:
-    c.execute('PRAGMA journal_mode=WAL')
-    c.executescript('''CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,serial TEXT NOT NULL UNIQUE,title TEXT NOT NULL,customer TEXT,phone TEXT,wood TEXT,dimensions TEXT,finish TEXT,due TEXT,worker TEXT,description TEXT,internal TEXT,total INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,cost INTEGER NOT NULL DEFAULT 0,stage INTEGER NOT NULL DEFAULT 0,updated TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS updates(id INTEGER PRIMARY KEY,job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,stage INTEGER NOT NULL,note TEXT NOT NULL,created TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS photos(id INTEGER PRIMARY KEY,job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,caption TEXT NOT NULL,image BLOB NOT NULL);
-    CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,csrf TEXT NOT NULL,expires INTEGER NOT NULL);''')
+    with connect() as conn:
+        conn.execute("SET LOCAL search_path TO allowzy, pg_catalog")
+        yield Database(conn)
+
+with connect() as conn:
+    conn.execute("CREATE SCHEMA IF NOT EXISTS allowzy")
+    conn.execute("REVOKE ALL ON SCHEMA allowzy FROM PUBLIC")
+    conn.execute("SET LOCAL search_path TO allowzy, pg_catalog")
+    for sql in [
+        """CREATE TABLE IF NOT EXISTS jobs(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,serial TEXT NOT NULL UNIQUE,title TEXT NOT NULL,customer TEXT,phone TEXT,wood TEXT,dimensions TEXT,finish TEXT,due TEXT,worker TEXT,description TEXT,internal TEXT,total BIGINT NOT NULL DEFAULT 0,paid BIGINT NOT NULL DEFAULT 0,cost BIGINT NOT NULL DEFAULT 0,stage INTEGER NOT NULL DEFAULT 0,updated TEXT NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS updates(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,stage INTEGER NOT NULL,note TEXT NOT NULL,created TEXT NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS photos(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,caption TEXT NOT NULL,image BYTEA NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,csrf TEXT NOT NULL,expires BIGINT NOT NULL)""",
+        "CREATE INDEX IF NOT EXISTS updates_job_idx ON updates(job_id)",
+        "CREATE INDEX IF NOT EXISTS photos_job_idx ON photos(job_id)"
+    ]:
+        conn.execute(sql)
+    for table in ('jobs','updates','photos','sessions'):
+        conn.execute('ALTER TABLE '+table+' ENABLE ROW LEVEL SECURITY')
+    conn.execute('REVOKE ALL ON ALL TABLES IN SCHEMA allowzy FROM PUBLIC')
 
 def e(x): return escape(str(x if x is not None else ''),quote=True)
 def now(): return datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
@@ -208,11 +229,12 @@ def app(env,start):
                 values.update(stage=stage,updated=now())
                 with db() as c:
                     if jid:
+                        jid=int(jid)
                         old=c.execute('SELECT stage FROM jobs WHERE id=?',(jid,)).fetchone()
                         if not old: return response(start,'Not found','404 Not Found')
                         c.execute('UPDATE jobs SET '+','.join(k+'=?' for k in values)+' WHERE id=?',(*values.values(),jid))
                     else:
-                        old=None; values['serial']=serial(); jid=c.execute('INSERT INTO jobs('+','.join(values)+') VALUES('+','.join('?' for _ in values)+')',tuple(values.values())).lastrowid
+                        old=None; values['serial']=serial(); jid=c.execute('INSERT INTO jobs('+','.join(values)+') VALUES('+','.join('?' for _ in values)+') RETURNING id',tuple(values.values())).fetchone()['id']
                     if old is None or old['stage']!=stage or note: c.execute('INSERT INTO updates(job_id,stage,note,created) VALUES(?,?,?,?)',(jid,stage,note,now()))
                 return redirect(start,f'/job/{jid}?lang={lang}')
             if path=='/photo/add':
@@ -225,7 +247,7 @@ def app(env,start):
                 except (UnidentifiedImageError,OSError,Image.DecompressionBombError): raise ValueError('Invalid image / صورة غير صالحة')
                 with db() as c:
                     if not c.execute('SELECT id FROM jobs WHERE id=?',(jid,)).fetchone(): return response(start,'Not found','404 Not Found')
-                    if c.execute('SELECT count(*) FROM photos WHERE job_id=?',(jid,)).fetchone()[0]>=8: raise ValueError('Maximum 8 photos per project / 8 صور كحد أقصى')
+                    if c.execute('SELECT count(*) AS n FROM photos WHERE job_id=?',(jid,)).fetchone()['n']>=8: raise ValueError('Maximum 8 photos per project / 8 صور كحد أقصى')
                     c.execute('INSERT INTO photos(job_id,caption,image) VALUES(?,?,?)',(jid,str(f.get('caption',''))[:250],out.getvalue())); c.execute('UPDATE jobs SET updated=? WHERE id=?',(now(),jid))
                 return redirect(start,f'/job/{jid}?lang={lang}')
             if path=='/photo/delete':
@@ -236,7 +258,7 @@ def app(env,start):
             if path=='/admin': return response(start,dashboard(lang,s,qs.get('q',[''])[0][:250]))
             if path=='/job/new': return response(start,jobpage(lang,s))
             if re.fullmatch(r'/job/\d+',path):
-                with db() as c: j=c.execute('SELECT * FROM jobs WHERE id=?',(path.split('/')[-1],)).fetchone()
+                with db() as c: j=c.execute('SELECT * FROM jobs WHERE id=?',(int(path.split('/')[-1]),)).fetchone()
                 if j: return response(start,jobpage(lang,s,j))
         return response(start,'Not found','404 Not Found')
     except (ValueError,UnicodeError) as ex:
