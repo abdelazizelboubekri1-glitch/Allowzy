@@ -1,5 +1,6 @@
 FROM python:3.13-slim
 WORKDIR /app
+RUN python -c "import urllib.request,ssl; p='/usr/local/share/ca-certificates/supabase-prod-2021.crt'; urllib.request.urlretrieve('https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt',p); ssl.create_default_context(cafile=p)" && update-ca-certificates
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py make_icons.py ./
