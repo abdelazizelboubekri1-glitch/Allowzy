@@ -23,6 +23,9 @@ Image.MAX_IMAGE_PIXELS=20_000_000
 STAGES=[('استلام الطلب','Order received'),('أخذ القياسات','Measurements'),('اعتماد التصميم','Design approved'),('تجهيز المواد','Materials preparation'),('التصنيع','Manufacturing'),('التشطيب','Finishing'),('التركيب','Installation'),('التسليم','Delivered')]
 FIELDS=[('title','اسم العمل','Project title'),('customer','اسم الزبون (داخلي)','Customer name (private)'),('phone','هاتف الزبون (داخلي)','Customer phone (private)'),('wood','نوع الخشب','Wood type'),('dimensions','القياسات','Measurements'),('finish','اللون والتشطيب','Color and finish'),('due','موعد التسليم','Expected delivery'),('worker','العامل أو الفريق (داخلي)','Worker or team (private)'),('description','تفاصيل العمل للزبون','Customer-visible description'),('internal','ملاحظات داخلية','Private notes')]
 CSS='''*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#1c372d;font:16px system-ui,Tahoma,Arial,sans-serif}header{background:#193e30;color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:white} .brand{display:flex;align-items:center;gap:12px}.logo{border:1px solid #d3b17d;border-radius:12px;padding:8px 13px;font-size:26px;color:#eac88c}.brand b{font-size:24px}.official-logo{display:block;width:min(320px,82vw);height:auto;border-radius:9px}.brand small{display:block;letter-spacing:2px;color:#c7d8cd}main{max-width:1050px;margin:auto;padding:28px 16px 60px}.narrow{max-width:650px;margin:auto}.panel{background:white;border:1px solid #e0e5dc;border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 16px #193e3007}h1{font-size:clamp(25px,5vw,34px);margin:0 0 10px}h2{font-size:22px;margin:0 0 15px}p{line-height:1.6}.muted{color:#617168;font-size:14px}a{color:#245b43}label{display:block;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #c6d1c7;border-radius:9px;font:inherit;background:#fff;color:#1c372d}textarea{min-height:95px}button,.btn{display:inline-block;background:#285843;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.secondary{background:#e7eee8;color:#24543d}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.wide{width:100%;margin-top:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#e8eee7;border-radius:10px;padding:14px}.stat strong{font-size:28px;display:block}.err{background:#fce9e4;color:#942f23;padding:12px;border-radius:9px}.ok{background:#e5f1e7;padding:12px;border-radius:9px}.stage{padding:11px 0;border-bottom:1px solid #e5e9e3;display:flex;gap:10px;align-items:center}.done{color:#28704d}.current{font-weight:bold;color:#a66a16}.progress{height:10px;background:#e4ebe4;border-radius:10px;overflow:hidden}.progress span{display:block;height:100%;background:#36825a}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px}.details div{background:#f7f8f5;padding:12px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.photos img{width:100%;height:180px;object-fit:contain;background:#edf1ed;border-radius:10px}.code{font-family:monospace;direction:ltr;overflow-wrap:anywhere;user-select:all;font-size:18px}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px;border-bottom:1px solid #e0e5dc}.scroll{overflow:auto}footer{text-align:center;color:#65756a;font-size:13px;padding:15px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c69a60;outline-offset:2px}@media(max-width:600px){.grid,.details{grid-template-columns:1fr}.panel{padding:16px}.stats{grid-template-columns:1fr 1fr}.stat strong{font-size:22px}}'''
+CSS+='''
+.hero{background:linear-gradient(130deg,#193e30,#315c47);color:#fff;padding:clamp(24px,6vw,52px);border-radius:20px;margin:0 0 22px}.hero h1{font-size:clamp(28px,6vw,48px);line-height:1.3}.hero p{max-width:650px;color:#f0eee6}.hero .eyebrow{color:#eac88c;font-size:14px;letter-spacing:.06em;font-weight:700}.hero .btn{background:#e6c28e;color:#193e30}.hero .secondary{background:transparent;color:white;border:1px solid #adc2b2}.service-grid,.portfolio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}.service-tile{padding:18px;background:#f5f6f1;border-radius:12px;border:1px solid #e0e5dc}.service-tile h3{margin:0 0 8px}.portfolio-card{overflow:hidden;border-radius:14px;background:white;border:1px solid #e0e5dc}.portfolio-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#e7eee8}.portfolio-copy{padding:14px;overflow-wrap:anywhere}.portfolio-copy h3{margin:0 0 8px}.portfolio-copy p,.profile-text{white-space:pre-wrap;overflow-wrap:anywhere}.portfolio-copy p{margin:0 0 8px}.empty-gallery{border:1px dashed #afc0b2;padding:24px;border-radius:12px;color:#617168}.nav-link{white-space:nowrap}header nav{display:flex;gap:14px;flex-wrap:wrap;align-items:center}header .brand a{text-decoration:none}.portfolio-admin{margin:12px 0}.portfolio-admin button{background:#8f392e}.hero .row{justify-content:flex-start;gap:12px}.contact-text{white-space:pre-wrap;overflow-wrap:anywhere}
+'''
 class Database:
     def __init__(self, conn):
         self.conn=conn
@@ -48,13 +51,15 @@ with connect() as conn:
         """CREATE TABLE IF NOT EXISTS updates(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,stage INTEGER NOT NULL,note TEXT NOT NULL,created TEXT NOT NULL)""",
         """CREATE TABLE IF NOT EXISTS photos(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,caption TEXT NOT NULL,image BYTEA NOT NULL)""",
         """CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,csrf TEXT NOT NULL,expires BIGINT NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS portfolio(id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,title_ar TEXT NOT NULL,title_en TEXT NOT NULL DEFAULT '',description_ar TEXT NOT NULL DEFAULT '',description_en TEXT NOT NULL DEFAULT '',image BYTEA NOT NULL,created TEXT NOT NULL)""",
+        """CREATE TABLE IF NOT EXISTS company_profile(id INTEGER PRIMARY KEY CHECK (id=1),about_ar TEXT NOT NULL,about_en TEXT NOT NULL,contact TEXT NOT NULL DEFAULT '')""",
         "CREATE INDEX IF NOT EXISTS updates_job_idx ON updates(job_id)",
         "CREATE INDEX IF NOT EXISTS photos_job_idx ON photos(job_id)"
     ]:
         conn.execute(sql)
-    for table in ('jobs','updates','photos','sessions'):
+    for table in ('jobs','updates','photos','sessions','portfolio','company_profile'):
         conn.execute('ALTER TABLE '+table+' ENABLE ROW LEVEL SECURITY')
-    conn.execute('REVOKE ALL ON ALL TABLES IN SCHEMA allowzy FROM PUBLIC')
+    conn.execute('REVOKE ALL ON ALL TABLES IN SCHEMA allowzy FROM PUBLIC, anon, authenticated')
 
 def e(x): return escape(str(x if x is not None else ''),quote=True)
 def now(): return datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
@@ -116,7 +121,7 @@ def page(lang,title,body,admin=False,tracking_code=None):
     ar=lang=='ar'; other='en' if ar else 'ar'; direction='rtl' if ar else 'ltr'
     switch_label='English' if ar else 'العربية'
     switch=(f'<form method="post" action="/track?lang={other}"><input type="hidden" name="serial" value="{e(tracking_code)}"><button class="secondary" type="submit">{switch_label}</button></form>' if tracking_code else f'<a href="?lang={other}">{switch_label}</a>')
-    return f'''<!doctype html><html lang="{lang}" dir="{direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#193e30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Allowzy"><link rel="manifest" href="/assets/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-180.png"><link rel="icon" type="image/png" href="/assets/icon-192.png"><title>{e(title)} | Allowzy</title><style>{CSS}</style></head><body><header><div class="brand"><div><img class="official-logo" src="/assets/allowzy-logo.webp" width="420" height="139" alt="Allowzy Carpentry W.L.L."><small>{'اللوزي · النجارة والديكور' if ar else 'Workshop management &amp; order tracking'}</small></div></div><div class="row"><a href="/?lang={lang}">{'تتبع الطلب' if ar else 'Track order'}</a><a href="/admin?lang={lang}">{'الإدارة' if ar else 'Admin'}</a>{switch}</div></header><main>{body}</main><footer>Allowzy · {'النجارة والديكور' if ar else 'Carpentry & interiors'}</footer></body></html>'''
+    return f'''<!doctype html><html lang="{lang}" dir="{direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#193e30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Allowzy"><link rel="manifest" href="/assets/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/icon-180.png"><link rel="icon" type="image/png" href="/assets/icon-192.png"><title>{e(title)} | Allowzy</title><style>{CSS}</style></head><body><header><div class="brand"><div><img class="official-logo" src="/assets/allowzy-logo.webp" width="420" height="139" alt="Allowzy Carpentry W.L.L."><small>{'اللوزي · النجارة والديكور' if ar else 'Workshop management &amp; order tracking'}</small></div></div><nav aria-label="Navigation"><a class="nav-link" href="/?lang={lang}">{'الرئيسية' if ar else 'Home'}</a><a class="nav-link" href="/portfolio?lang={lang}">{'أعمالنا' if ar else 'Our work'}</a><a class="nav-link" href="/about?lang={lang}">{'عن الشركة' if ar else 'About us'}</a><a class="nav-link" href="/track?lang={lang}">{'تتبع الطلب' if ar else 'Track order'}</a><a class="nav-link" href="/admin?lang={lang}">{'الإدارة' if ar else 'Admin'}</a>{switch}</nav></header><main>{body}</main><footer>Allowzy · {'النجارة والديكور' if ar else 'Carpentry & interiors'}</footer></body></html>'''
 def tr(lang,a,b): return a if lang=='ar' else b
 def hidden(name,value): return f'<input type="hidden" name="{e(name)}" value="{e(value)}">'
 def formstart(path,lang,csrf='',multipart=False): return f'<form method="post" action="{path}?lang={lang}"'+(' enctype="multipart/form-data"' if multipart else '')+'>'+ (hidden('csrf',csrf) if csrf else '')
@@ -126,6 +131,67 @@ def field(name,label,value='',kind='text',required=False):
     else: inp=f'<input name="{name}" type="{kind}" value="{e(value)}" maxlength="250"{attrs}'+(' min="0" step="0.001"' if kind=='number' else '')+'>'
     return f'<label>{e(label)}{inp}</label>'
 def btn(text): return f'<button class="wide" type="submit">{e(text)}</button>'
+DEFAULT_ABOUT_AR='شركة Allowzy Carpentry W.L.L. (اللوزي) متخصصة في أعمال النجارة الخشبية وتنفيذ المطابخ والأعمال الخشبية حسب الطلب. نعمل على المشاريع من القياسات والتصميم إلى التصنيع والتشطيب والتركيب، ونوفر لعملائنا إمكانية متابعة مراحل الطلب عبر التطبيق.'
+DEFAULT_ABOUT_EN='Allowzy Carpentry W.L.L. specializes in carpentry, custom kitchens and bespoke woodworking. Our work covers measurement, design, manufacturing, finishing and installation. Customers can follow the progress of their orders through our app.'
+def company_profile():
+    with db() as c:
+        p=c.execute('SELECT about_ar,about_en,contact FROM company_profile WHERE id=1').fetchone()
+    return p or {'about_ar':DEFAULT_ABOUT_AR,'about_en':DEFAULT_ABOUT_EN,'contact':''}
+def service_tiles(lang):
+    t=lambda a,b:tr(lang,a,b)
+    entries=[(t('مطابخ حسب الطلب','Custom kitchens'),t('تصميم وتنفيذ المطابخ الخشبية حسب المساحة والاحتياجات.','Kitchen woodwork designed around your space and needs.')),(t('أعمال النجارة','Carpentry'),t('تنفيذ الأعمال الخشبية وفق القياسات والتصميم المتفق عليه.','Woodwork made to agreed measurements and designs.')),(t('التشطيب والتركيب','Finishing & installation'),t('تجهيز وتشطيب وتركيب الأعمال الخشبية.','Preparation, finishing and installation of woodwork.'))]
+    return '<div class="service-grid">'+''.join(f'<article class="service-tile"><h3>{e(a)}</h3><p>{e(b)}</p></article>' for a,b in entries)+'</div>'
+def profile_section(lang,p):
+    t=lambda a,b:tr(lang,a,b)
+    body=f'<section class="panel"><h2>{t("نبذة عن الشركة","Company profile")}</h2><p><b>Allowzy Carpentry W.L.L.</b></p><p class="profile-text">{e(p["about_ar"] if lang=="ar" else p["about_en"])}</p>'
+    if p['contact']: body+=f'<h3>{t("تواصل معنا","Contact us")}</h3><p class="contact-text">{e(p["contact"])}</p>'
+    return body+'</section>'
+def portfolio_items(lang,limit=12,offset=0,csrf=''):
+    t=lambda a,b:tr(lang,a,b)
+    with db() as c: rows=c.execute('SELECT id,title_ar,title_en,description_ar,description_en FROM portfolio ORDER BY id DESC LIMIT ? OFFSET ?',(limit+1,offset)).fetchall()
+    if not rows: return '<div class="empty-gallery">'+t('لم تُنشر أعمال في المعرض بعد.','No projects have been published in the gallery yet.')+'</div>',False
+    more=len(rows)>limit
+    body='<div class="portfolio-grid">'
+    for r in rows[:limit]:
+        title=r['title_ar'] if lang=='ar' else (r['title_en'] or r['title_ar'])
+        desc=r['description_ar'] if lang=='ar' else (r['description_en'] or r['description_ar'])
+        body+=f'<article class="portfolio-card"><a href="/portfolio/image/{r["id"]}"><img src="/portfolio/image/{r["id"]}" alt="{e(title)}" loading="lazy"></a><div class="portfolio-copy"><h3>{e(title)}</h3><p>{e(desc)}</p>'
+        if csrf: body+=formstart('/portfolio/delete',lang,csrf)+hidden('id',r['id'])+f'<div class="portfolio-admin">{btn(t("إزالة من المعرض العام","Remove from public gallery"))}</div></form>'
+        body+='</div></article>'
+    return body+'</div>',more
+def home(lang):
+    t=lambda a,b:tr(lang,a,b)
+    gallery,_=portfolio_items(lang,6)
+    body=f'<section class="hero"><p class="eyebrow">ALLOWZY CARPENTRY W.L.L.</p><h1>{t("اللوزي للنجارة والأعمال الخشبية","Crafted woodwork, made for your space")}</h1><p>{t("مطابخ وأعمال خشبية حسب الطلب. تعرف على شركتنا، شاهد أعمالنا المنجزة أو تابع مراحل طلبك.","Custom kitchens and woodworking. Get to know our company, explore completed projects or track your order.")}</p><div class="row"><a class="btn" href="/portfolio?lang={lang}">{t("شاهد أعمالنا","Explore our work")}</a><a class="btn secondary" href="/track?lang={lang}">{t("تتبع طلبك","Track your order")}</a></div></section>'
+    body+=profile_section(lang,company_profile())
+    body+=f'<section class="panel"><h2>{t("خدماتنا","Our services")}</h2>{service_tiles(lang)}</section><section class="panel"><div class="row"><h2>{t("أعمالنا المنجزة","Completed projects")}</h2><a href="/portfolio?lang={lang}">{t("عرض المعرض","View gallery")}</a></div>{gallery}</section>'
+    return page(lang,t('الرئيسية','Home'),body)
+def about_page(lang):
+    return page(lang,tr(lang,'عن الشركة','About us'),profile_section(lang,company_profile())+'<section class="panel"><h2>'+tr(lang,'خدماتنا','Our services')+'</h2>'+service_tiles(lang)+'</section>')
+def gallery_page(lang,n=0,session=None):
+    t=lambda a,b:tr(lang,a,b)
+    route='/admin/portfolio' if session else '/portfolio'
+    body=f'<h1>{t("معرض الأعمال المنجزة","Completed projects gallery")}</h1>'
+    csrf=session['csrf'] if session else ''
+    if session:
+        p=company_profile()
+        body+=f'<p><a href="/admin?lang={lang}">{t("العودة للإدارة","Back to dashboard")}</a></p><section class="panel"><h2>{t("تعديل الملف التعريفي","Edit company profile")}</h2>'+formstart('/company/save',lang,csrf)+field('about_ar','النبذة بالعربية',p['about_ar'],'textarea',True)+field('about_en','Company profile in English',p['about_en'],'textarea',True)+field('contact',t('معلومات التواصل العامة (اختياري)','Public contact details (optional)'),p['contact'],'textarea')+btn(t('حفظ الملف التعريفي','Save company profile'))+'</form></section>'
+        body+=f'<section class="panel"><h2>{t("نشر عمل منجز","Publish completed work")}</h2><p class="muted">{t("الصورة والعنوان والوصف ستظهر للجميع. انشر صوراً لديك إذن بنشرها، ولا تدرج أسماء الزبائن أو تفاصيلهم الخاصة.","The photo, title and description will be public. Only upload photos you have permission to publish and omit private customer details.")}</p>'+formstart('/portfolio/add',lang,csrf,True)+field('title_ar','عنوان العمل بالعربية',required=True)+field('title_en','Project title in English')+field('description_ar','وصف العمل بالعربية',kind='textarea')+field('description_en','Project description in English',kind='textarea')+f'<label>{t("صورة العمل","Project photo")}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><label><input style="width:auto" type="checkbox" name="public_confirm" value="yes" required> {t("لدي إذن بنشر هذه الصورة للعامة","I have permission to publish this photo publicly")}</label>'+btn(t('نشر في المعرض','Publish to gallery'))+'</form></section>'
+    cards,more=portfolio_items(lang,12,n*12,csrf)
+    body+=cards+'<div class="row" style="margin-top:18px">'
+    if n>0: body+=f'<a class="btn secondary" href="{route}?lang={lang}&amp;p={n-1}">{t("السابق","Previous")}</a>'
+    if more: body+=f'<a class="btn secondary" href="{route}?lang={lang}&amp;p={n+1}">{t("التالي","Next")}</a>'
+    return page(lang,t('أعمالنا','Our work'),body+'</div>')
+def portfolio_image(raw):
+    if not isinstance(raw,bytes) or not raw: raise ValueError('Image required / الصورة مطلوبة')
+    try:
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.format not in ('JPEG','PNG','WEBP') or im.width*im.height>20_000_000: raise ValueError('Unsupported image or image too large')
+            im=ImageOps.exif_transpose(im).convert('RGB'); im.thumbnail((1200,1200))
+            out=io.BytesIO(); im.save(out,'JPEG',quality=75,optimize=True)
+            return out.getvalue()
+    except (UnidentifiedImageError,OSError,Image.DecompressionBombError): raise ValueError('Invalid image / صورة غير صالحة')
+
 def tracking(lang,result=None,error=''):
     t=lambda a,b:tr(lang,a,b)
     body=f'<section class="narrow"><div class="panel"><h1>{t("تتبع طلبك", "Track your order")}</h1><p class="muted">{t("أدخل الرقم التسلسلي الذي تسلمته من الورشة.","Enter the tracking number supplied by the workshop.")}</p>'
@@ -168,7 +234,7 @@ def dashboard(lang,s,q=''):
     found=[j for j in jobs if not q or q.casefold() in ' '.join(str(j[k] or '') for k in ('title','customer','serial','worker')).casefold()]
     body=f'<div class="row"><h1>{t("إدارة الورشة","Workshop dashboard")}</h1><a class="btn" href="/job/new?lang={lang}">{t("+ مشروع جديد","+ New project")}</a>'+formstart('/logout',lang,s['csrf'])+'<button class="secondary">'+t('خروج','Sign out')+'</button></form></div><div class="stats">'
     for val,label in [(len(jobs),t('كل المشاريع','All projects')),(sum(j['stage']!=7 for j in jobs),t('قيد العمل','In progress')),(sum(j['stage']==7 for j in jobs),t('تم التسليم','Delivered'))]: body+=f'<div class="stat">{label}<strong>{val}</strong></div>'
-    body+=f'</div><div class="panel"><form method="get" action="/admin">{hidden("lang",lang)}{field("q",t("بحث عن مشروع أو زبون أو عامل","Search projects, customers or workers"),q)}{btn(t("بحث","Search"))}</form></div><div class="panel scroll"><table><thead><tr>'+''.join(f'<th>{x}</th>' for x in [t('المشروع','Project'),t('الزبون','Customer'),t('الفريق','Team'),t('الحالة','Status'),t('المتبقي','Balance')])+'</tr></thead><tbody>'
+    body+=f'</div><div class="panel"><div class="row"><div><h2>{t("واجهة الشركة ومعرض الأعمال","Company profile & public gallery")}</h2><p class="muted">{t("تعديل الملف التعريفي ونشر صور الأعمال المنجزة.","Edit the company profile and publish completed work.")}</p></div><a class="btn" href="/admin/portfolio?lang={lang}">{t("إدارة المعرض","Manage gallery")}</a></div></div><div class="panel"><form method="get" action="/admin">{hidden("lang",lang)}{field("q",t("بحث عن مشروع أو زبون أو عامل","Search projects, customers or workers"),q)}{btn(t("بحث","Search"))}</form></div><div class="panel scroll"><table><thead><tr>'+''.join(f'<th>{x}</th>' for x in [t('المشروع','Project'),t('الزبون','Customer'),t('الفريق','Team'),t('الحالة','Status'),t('المتبقي','Balance')])+'</tr></thead><tbody>'
     for j in found: body+=f'<tr><td><a href="/job/{j["id"]}?lang={lang}">{e(j["title"])}</a></td><td>{e(j["customer"])}</td><td>{e(j["worker"])}</td><td>{e(STAGES[j["stage"]][lang=="en"])}</td><td>{money(j["total"]-j["paid"])}</td></tr>'
     body+='</tbody></table>'+ (f'<p>{t("لا توجد مشاريع","No projects")}</p>' if not found else '')+'</div>'
     return page(lang,t('الإدارة','Admin'),body)
@@ -195,7 +261,13 @@ def app(env,start):
     cookies=getcookies(env); s=get_session(cookies); ip=env.get('REMOTE_ADDR','unknown')
     if os.getenv('TRUST_PROXY','0')=='1': ip=env.get('HTTP_X_FORWARDED_FOR','').split(',')[-1].strip() or ip
     try:
-        if path=='/' and method=='GET': return response(start,tracking(lang))
+        if path=='/' and method=='GET': return response(start,home(lang))
+        if path=='/about' and method=='GET': return response(start,about_page(lang))
+        if path=='/portfolio' and method=='GET': return response(start,gallery_page(lang,max(0,min(100,int(qs.get('p',['0'])[0])))))
+        if method=='GET' and re.fullmatch(r'/portfolio/image/\d+',path):
+            with db() as c: r=c.execute('SELECT image FROM portfolio WHERE id=?',(int(path.rsplit('/',1)[1]),)).fetchone()
+            return response(start,r['image'],ctype='image/jpeg') if r else response(start,'Not found','404 Not Found')
+        if path=='/track' and method=='GET': return response(start,tracking(lang))
         if path=='/track' and method=='POST':
             if not allowed(('track',ip),40,60): return response(start,tracking(lang,error=t('حاول لاحقاً','Try again later')),'429 Too Many Requests')
             f=formdata(env); code=str(f.get('serial','')).strip().upper(); j=None
@@ -221,6 +293,25 @@ def app(env,start):
             if path=='/logout':
                 with db() as c: c.execute('DELETE FROM sessions WHERE token=?',(s['token'],))
                 return redirect(start,'/?lang='+lang,[('Set-Cookie',cookie('alz_session','',0))])
+            if path=='/company/save':
+                a=str(f.get('about_ar','')).strip()[:4000]; b=str(f.get('about_en','')).strip()[:4000]; contact=str(f.get('contact','')).strip()[:1000]
+                if not a or not b: raise ValueError('Both profiles are required / النبذة باللغتين مطلوبة')
+                with db() as c: c.execute('INSERT INTO company_profile(id,about_ar,about_en,contact) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET about_ar=EXCLUDED.about_ar,about_en=EXCLUDED.about_en,contact=EXCLUDED.contact',(a,b,contact))
+                return redirect(start,'/admin/portfolio?lang='+lang)
+            if path=='/portfolio/add':
+                if f.get('public_confirm')!='yes': raise ValueError('Public permission required / الموافقة على النشر مطلوبة')
+                title_ar=str(f.get('title_ar','')).strip()[:250]; title_en=str(f.get('title_en','')).strip()[:250]
+                desc_ar=str(f.get('description_ar','')).strip()[:4000]; desc_en=str(f.get('description_en','')).strip()[:4000]
+                if not title_ar: raise ValueError('Project title required / العنوان مطلوب')
+                image=portfolio_image(f.get('image',b''))
+                with db() as c:
+                    c.execute('LOCK TABLE portfolio IN SHARE ROW EXCLUSIVE MODE')
+                    if c.execute('SELECT count(*) AS n FROM portfolio').fetchone()['n']>=60: raise ValueError('Gallery limit: 60 photos / الحد الأقصى 60 صورة')
+                    c.execute('INSERT INTO portfolio(title_ar,title_en,description_ar,description_en,image,created) VALUES(?,?,?,?,?,?)',(title_ar,title_en,desc_ar,desc_en,image,now()))
+                return redirect(start,'/admin/portfolio?lang='+lang)
+            if path=='/portfolio/delete':
+                with db() as c: c.execute('DELETE FROM portfolio WHERE id=?',(int(f.get('id','0')),))
+                return redirect(start,'/admin/portfolio?lang='+lang)
             if path=='/job/save':
                 jid=str(f.get('id','')); values={key:str(f.get(key,'')).strip()[:4000 if key in ('description','internal') else 250] for key,_,_ in FIELDS}
                 if not values['title']: raise ValueError('Project title required / اسم العمل مطلوب')
@@ -256,6 +347,7 @@ def app(env,start):
                 return redirect(start,f'/job/{jid}?lang={lang}')
         if method=='GET':
             if path=='/admin': return response(start,dashboard(lang,s,qs.get('q',[''])[0][:250]))
+            if path=='/admin/portfolio': return response(start,gallery_page(lang,max(0,min(100,int(qs.get('p',['0'])[0]))),s))
             if path=='/job/new': return response(start,jobpage(lang,s))
             if re.fullmatch(r'/job/\d+',path):
                 with db() as c: j=c.execute('SELECT * FROM jobs WHERE id=?',(int(path.split('/')[-1]),)).fetchone()
