@@ -258,6 +258,23 @@ def project_select(lang,projects,selected=None,fieldname='project_id',all_option
 def project_label(lang,pid,title=''):
     if not pid: return tr(lang,'سجل سابق غير مربوط بمشروع','Legacy record — not linked to a project')
     return project_code(pid)+(' · '+str(title) if title else '')
+CSS+='''
+.project-actions{display:flex;gap:6px;flex-wrap:wrap;min-width:120px}.project-actions a{display:inline-block;padding:7px 10px;border-radius:8px;font-size:13px;text-decoration:none;font-weight:700;white-space:nowrap}.project-edit{background:#e1ebdf;color:#193e30!important}.project-delete{background:#fbe4df;color:#98392e!important}.delete-confirm{border-top:4px solid #98392e}.delete-confirm button.danger{background:#98392e;color:white}.delete-confirm label.confirm-check{display:flex;gap:9px;align-items:flex-start}.delete-confirm label.confirm-check input{width:auto;margin-top:5px}
+'''
+def project_actions(lang,jid):
+    t=lambda a,b:tr(lang,a,b)
+    return f'<div class="project-actions"><a class="project-edit" href="/job/{jid}?lang={lang}">{t("تعديل","Edit")}</a><a class="project-delete" href="/job/{jid}/delete?lang={lang}">{t("حذف","Delete")}</a></div>'
+def project_dependencies(c,jid):
+    return c.execute('SELECT (SELECT count(*) FROM worker_tasks WHERE project_id=?) AS tasks,(SELECT count(*) FROM worker_attendance WHERE project_id=?) AS attendance',(jid,jid)).fetchone()
+def project_delete_page(lang,s,j,deps):
+    t=lambda a,b:tr(lang,a,b)
+    body=f'<section class="panel narrow delete-confirm"><h1>{t("حذف المشروع","Delete project")}</h1><p><b>{e(j["title"])}</b><br><span class="code">{e(project_code(j["id"]))}</span></p>'
+    if deps['tasks'] or deps['attendance']:
+        body+=f'<p class="err">{t("لا يمكن حذف هذا المشروع لأنه مرتبط بمهام العمال أو سجلات الحضور. الحذف ممنوع لحماية سجل العمل والساعات.","This project cannot be deleted because it is linked to worker tasks or attendance. Deletion is blocked to protect work history and hours.")}</p><p>{t("مهام مرتبطة","Linked tasks")}: {deps["tasks"]} · {t("سجلات حضور مرتبطة","Linked attendance entries")}: {deps["attendance"]}</p>'
+    else:
+        body+=f'<p>{t("سيتم حذف المشروع نهائياً مع صوره وتحديثاته وبياناته المالية، ولن يعمل رقم التتبع الخاص به. لا يمكن التراجع عن الحذف.","This permanently deletes the project, its photos, updates and financial details. Its customer tracking number will stop working. This cannot be undone.")}</p>'+formstart('/job/delete',lang,s['csrf'])+hidden('id',j['id'])+f'<label class="confirm-check"><input type="checkbox" name="confirm" value="yes" required> {t("أؤكد حذف هذا المشروع نهائياً","I confirm permanent deletion of this project")}</label><button type="submit" class="wide danger">{t("تأكيد الحذف","Confirm deletion")}</button></form>'
+    body+=f'<p><a class="btn secondary" href="/admin?lang={lang}">{t("إلغاء والعودة للقائمة","Cancel and return to list")}</a></p></section>'
+    return page(lang,t('حذف المشروع','Delete project'),body)
 def dashboard(lang,s,q=''):
     t=lambda a,b:tr(lang,a,b)
     with db() as c:
@@ -265,14 +282,15 @@ def dashboard(lang,s,q=''):
     found=[j for j in jobs if not q or q.casefold() in (' '.join(str(j[k] or '') for k in ('title','customer','serial','worker'))+' '+project_code(j['id'])).casefold()]
     body=f'<div class="row"><h1>{t("إدارة الورشة","Workshop dashboard")}</h1><a class="btn" href="/job/new?lang={lang}">{t("+ مشروع جديد","+ New project")}</a>'+formstart('/logout',lang,s['csrf'])+'<button class="secondary">'+t('خروج','Sign out')+'</button></form></div><div class="stats">'
     for val,label in [(len(jobs),t('كل المشاريع','All projects')),(sum(j['stage']!=7 for j in jobs),t('قيد العمل','In progress')),(sum(j['stage']==7 for j in jobs),t('تم التسليم','Delivered'))]: body+=f'<div class="stat">{label}<strong>{val}</strong></div>'
-    body+=f'</div><div class="panel"><div class="row"><div><h2>{t("العمال وجدول العمل","Workers & work schedule")}</h2><p class="muted">{t("إدارة حسابات العمال والمهام والصور والتنبيهات.","Manage worker accounts, schedules, photos and notifications.")}</p></div><a class="btn" href="/admin/workers?lang={lang}">{t("إدارة العمال","Manage workers")}</a></div></div><div class="panel"><div class="row"><div><h2>{t("واجهة الشركة ومعرض الأعمال","Company profile & public gallery")}</h2><p class="muted">{t("تعديل الملف التعريفي ونشر صور الأعمال المنجزة.","Edit the company profile and publish completed work.")}</p></div><a class="btn" href="/admin/portfolio?lang={lang}">{t("إدارة المعرض","Manage gallery")}</a></div></div><div class="panel"><form method="get" action="/admin">{hidden("lang",lang)}{field("q",t("بحث عن مشروع أو زبون أو عامل","Search projects, customers or workers"),q)}{btn(t("بحث","Search"))}</form></div><div class="panel scroll"><table><thead><tr>'+''.join(f'<th>{x}</th>' for x in [t('المشروع','Project'),t('الزبون','Customer'),t('الفريق','Team'),t('الحالة','Status'),t('المتبقي','Balance')])+'</tr></thead><tbody>'
-    for j in found: body+=f'<tr><td><a href="/job/{j["id"]}?lang={lang}">{e(j["title"])}</a><br><small class="muted">{e(project_code(j['id']))}</small></td><td>{e(j["customer"])}</td><td>{e(j["worker"])}</td><td>{e(STAGES[j["stage"]][lang=="en"])}</td><td>{money(j["total"]-j["paid"])}</td></tr>'
+    body+=f'</div><div class="panel"><div class="row"><div><h2>{t("العمال وجدول العمل","Workers & work schedule")}</h2><p class="muted">{t("إدارة حسابات العمال والمهام والصور والتنبيهات.","Manage worker accounts, schedules, photos and notifications.")}</p></div><a class="btn" href="/admin/workers?lang={lang}">{t("إدارة العمال","Manage workers")}</a></div></div><div class="panel"><div class="row"><div><h2>{t("واجهة الشركة ومعرض الأعمال","Company profile & public gallery")}</h2><p class="muted">{t("تعديل الملف التعريفي ونشر صور الأعمال المنجزة.","Edit the company profile and publish completed work.")}</p></div><a class="btn" href="/admin/portfolio?lang={lang}">{t("إدارة المعرض","Manage gallery")}</a></div></div><div class="panel"><form method="get" action="/admin">{hidden("lang",lang)}{field("q",t("بحث عن مشروع أو زبون أو عامل","Search projects, customers or workers"),q)}{btn(t("بحث","Search"))}</form></div><div class="panel scroll"><table><thead><tr>'+''.join(f'<th>{x}</th>' for x in [t('المشروع','Project'),t('الزبون','Customer'),t('الفريق','Team'),t('الحالة','Status'),t('المتبقي','Balance'),t('الإجراءات','Actions')])+'</tr></thead><tbody>'
+    for j in found: body+=f'<tr><td><a href="/job/{j["id"]}?lang={lang}">{e(j["title"])}</a><br><small class="muted">{e(project_code(j['id']))}</small></td><td>{e(j["customer"])}</td><td>{e(j["worker"])}</td><td>{e(STAGES[j["stage"]][lang=="en"])}</td><td>{money(j["total"]-j["paid"])}</td><td>{project_actions(lang,j["id"])}</td></tr>'
     body+='</tbody></table>'+ (f'<p>{t("لا توجد مشاريع","No projects")}</p>' if not found else '')+'</div>'
     return page(lang,t('الإدارة','Admin'),body)
 def jobpage(lang,s,j=None,error=''):
     t=lambda a,b:tr(lang,a,b); v=lambda k,d='':j[k] if j else d; csrf=s['csrf']
     body=f'<a href="/admin?lang={lang}">← {t("العودة للإدارة","Back to dashboard")}</a><div class="panel"><h1>{t("تعديل المشروع","Edit project") if j else t("مشروع جديد","New project")}</h1>'
     if error: body+=f'<p class="err">{e(error)}</p>'
+    if j: body+=project_actions(lang,j['id'])
     if j: body+=f'<p>{t("الرقم التسلسلي الداخلي للمشروع","Internal project serial number")}</p><p class="code">{e(project_code(j["id"]))}</p><p>{t("رقم التتبع الخاص بالزبون","Customer tracking number")}</p><p class="code">{e(j["serial"])}</p><p class="muted">{t("أرسل هذا الرقم ورابط التطبيق للزبون فقط.","Share this number and the app URL only with the customer.")}</p>'
     body+=formstart('/job/save',lang,csrf)+hidden('id',v('id'))+'<div class="grid">'
     for key,a,b in FIELDS: body+=field(key,t(a,b),v(key),'textarea' if key in ('description','internal') else 'date' if key=='due' else 'text',key=='title')
@@ -751,6 +769,17 @@ def app(env,start):
             if path=='/portfolio/delete':
                 with db() as c: c.execute('DELETE FROM portfolio WHERE id=?',(int(f.get('id','0')),))
                 return redirect(start,'/admin/portfolio?lang='+lang)
+            if path=='/job/delete':
+                jid=int(f.get('id','0'))
+                if f.get('confirm')!='yes': raise ValueError('Confirm deletion / يرجى تأكيد الحذف')
+                with db() as c:
+                    j=c.execute('SELECT id,title FROM jobs WHERE id=? FOR UPDATE',(jid,)).fetchone()
+                    if not j: return response(start,'Not found','404 Not Found')
+                    deps=project_dependencies(c,jid)
+                    if deps['tasks'] or deps['attendance']:
+                        return response(start,project_delete_page(lang,s,j,deps),'409 Conflict')
+                    c.execute('DELETE FROM jobs WHERE id=?',(jid,))
+                return redirect(start,'/admin?lang='+lang)
             if path=='/job/save':
                 jid=str(f.get('id','')); values={key:str(f.get(key,'')).strip()[:4000 if key in ('description','internal') else 250] for key,_,_ in FIELDS}
                 if not values['title']: raise ValueError('Project title required / اسم العمل مطلوب')
@@ -788,6 +817,13 @@ def app(env,start):
             if path=='/admin': return response(start,dashboard(lang,s,qs.get('q',[''])[0][:250]))
             if path=='/admin/portfolio': return response(start,gallery_page(lang,max(0,min(100,int(qs.get('p',['0'])[0]))),s))
             if path=='/job/new': return response(start,jobpage(lang,s))
+            if re.fullmatch(r'/job/\d+/delete',path):
+                jid=int(path.split('/')[2])
+                with db() as c:
+                    j=c.execute('SELECT id,title FROM jobs WHERE id=?',(jid,)).fetchone()
+                    if not j: return response(start,'Not found','404 Not Found')
+                    deps=project_dependencies(c,jid)
+                return response(start,project_delete_page(lang,s,j,deps))
             if re.fullmatch(r'/job/\d+',path):
                 with db() as c: j=c.execute('SELECT * FROM jobs WHERE id=?',(int(path.split('/')[-1]),)).fetchone()
                 if j: return response(start,jobpage(lang,s,j))
